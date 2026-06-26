@@ -132,6 +132,27 @@ services:
       - gluetun
 ```
 
+## Auto-start on boot
+
+A systemd service (`vpn-docker.service`) is included to start the VPN automatically after every reboot.
+
+**Install and enable:**
+
+```bash
+sudo cp vpn-docker.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable vpn-docker.service
+```
+
+**Service commands:**
+
+```bash
+sudo systemctl status vpn-docker    # check status
+sudo systemctl start vpn-docker     # start manually
+sudo systemctl stop vpn-docker      # stop manually
+sudo systemctl disable vpn-docker   # disable auto-start
+```
+
 ## Management
 
 ```bash
