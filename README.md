@@ -1,13 +1,23 @@
 # Surfshark VPN in Docker
 
-Runs Surfshark VPN inside a Docker container via [gluetun](https://github.com/qdm12/gluetun), exposing an HTTP proxy on port `8888`. Your host IP and SSH connection are never affected — only traffic you explicitly route through the proxy uses the VPN.
+Runs Surfshark VPN inside Docker containers via [gluetun](https://github.com/qdm12/gluetun), with one container per region each exposing its own HTTP proxy port. Your host IP and SSH connection are never affected — only traffic you explicitly route through a proxy uses the VPN.
 
 ## How it works
 
 ```
-your app → localhost:8888 (HTTP proxy) → gluetun container → Surfshark WireGuard → internet
-your SSH                                → host network      →                     → internet
+your app → localhost:8881 (HTTP proxy) → gluetun-tw → Surfshark WireGuard → Taiwan
+your app → localhost:8882 (HTTP proxy) → gluetun-us → Surfshark WireGuard → United States
+your app → localhost:8883 (HTTP proxy) → gluetun-jp → Surfshark WireGuard → Japan
+your SSH                                → host network →                   → internet (unchanged)
 ```
+
+## Proxy ports
+
+| Port | Region |
+|------|--------|
+| `8881` | Taiwan |
+| `8882` | United States |
+| `8883` | Japan |
 
 ## Requirements
 
@@ -57,6 +67,32 @@ SERVER_COUNTRIES=Taiwan
 **Available regions** (examples): `United States`, `United Kingdom`, `Japan`, `Taiwan`, `Singapore`, `Germany`
 
 > `.env` is listed in `.gitignore` and will never be committed.
+
+### 4. Adding or removing regions
+
+Edit `docker-compose.yml` to add a new service block, choosing an unused port:
+
+```yaml
+  gluetun-sg:
+    <<: *gluetun-base
+    container_name: gluetun-sg
+    environment:
+      - VPN_SERVICE_PROVIDER=surfshark
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
+      - SERVER_COUNTRIES=Singapore
+      - HTTPPROXY=on
+      - HTTPPROXY_LISTENING_ADDRESS=:8888
+    ports:
+      - 8884:8888   # Singapore proxy
+```
+
+Then apply:
+
+```bash
+sudo docker compose up -d
+```
 
 ### 4. Start the VPN
 

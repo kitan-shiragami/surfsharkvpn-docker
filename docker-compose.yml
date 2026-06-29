@@ -1,28 +1,63 @@
+x-gluetun-base: &gluetun-base
+  image: qmcgaw/gluetun
+  cap_add:
+    - NET_ADMIN
+  devices:
+    - /dev/net/tun:/dev/net/tun
+  environment:
+    - VPN_SERVICE_PROVIDER=surfshark
+    - VPN_TYPE=wireguard
+    - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+    - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
+    - HTTPPROXY=on
+    - HTTPPROXY_LISTENING_ADDRESS=:8888
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "/gluetun-entrypoint", "healthcheck"]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 20s
+
 services:
-  gluetun:
-    image: qmcgaw/gluetun
-    container_name: gluetun
-    cap_add:
-      - NET_ADMIN
-    devices:
-      - /dev/net/tun:/dev/net/tun
+  gluetun-tw:
+    <<: *gluetun-base
+    container_name: gluetun-tw
     environment:
       - VPN_SERVICE_PROVIDER=surfshark
       - VPN_TYPE=wireguard
       - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
       - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
-      - SERVER_COUNTRIES=${SERVER_COUNTRIES:-United States}
+      - SERVER_COUNTRIES=Taiwan
       - HTTPPROXY=on
       - HTTPPROXY_LISTENING_ADDRESS=:8888
-      - SHADOWSOCKS=on
-      - SHADOWSOCKS_LISTENING_ADDRESS=:8388
     ports:
-      - 8888:8888   # HTTP proxy
-      - 8388:8388   # SOCKS5 proxy (via shadowsocks)
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "/gluetun-entrypoint", "healthcheck"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 20s
+      - 8881:8888   # Taiwan proxy
+
+  gluetun-us:
+    <<: *gluetun-base
+    container_name: gluetun-us
+    environment:
+      - VPN_SERVICE_PROVIDER=surfshark
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
+      - SERVER_COUNTRIES=United States
+      - HTTPPROXY=on
+      - HTTPPROXY_LISTENING_ADDRESS=:8888
+    ports:
+      - 8882:8888   # United States proxy
+
+  gluetun-jp:
+    <<: *gluetun-base
+    container_name: gluetun-jp
+    environment:
+      - VPN_SERVICE_PROVIDER=surfshark
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
+      - SERVER_COUNTRIES=Japan
+      - HTTPPROXY=on
+      - HTTPPROXY_LISTENING_ADDRESS=:8888
+    ports:
+      - 8883:8888   # Japan proxy
